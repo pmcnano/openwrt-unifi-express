@@ -9,9 +9,11 @@ case or connect a serial cable, and stock firmware stays installed as a fallback
 
 | | |
 |---|---|
-| Works | 2.4 and 5 GHz Wi-Fi, LAN, WAN, the 160x80 screen, WireGuard, saved settings, automatic fallback |
-| Speed | About 350 Mbps down and 530 up over 5 GHz, with software offloading |
-| Not used | Qualcomm's network accelerator, the LED controller in stock's device tree |
+| Works | 2.4 and 5 GHz Wi-Fi, LAN, WAN, Qualcomm's network accelerator (NSS), the 160x80 screen, WireGuard, saved settings, automatic fallback |
+| Speed | 600 Mbps down and 827 up on a phone over 5 GHz, about 950 by cable, with the processor mostly under 15% busy |
+| WireGuard | About 105 to 165 Mbps. The accelerator cannot carry it, so the processor does |
+| Longest run | 16 hours 40 minutes, no crashes. Also three cold starts, and a start with no cables |
+| Not used | The LED controller in stock's device tree |
 | Not tested | Other hardware revisions, real hotel login pages, U-Boot's network recovery, clearing settings with the reset button |
 
 <p align="center"><img src="docs/screen.png" width="492" alt="The router's screen: a QR code to join the Wi-Fi, connection speed, VPN status, and temperature"></p>
@@ -41,9 +43,9 @@ Below, `192.168.1.1` is the router on stock. Set `UX_STOCK` if yours has another
 ```bash
 cp config.example.env config.env        # Wi-Fi name, password, country, SSH key
 ./backup.sh root@192.168.1.1            # keep this folder safe: calibration cannot be downloaded again
-./fetch.sh                              # OpenWrt's kernel and sources, fonts, QR library
+./fetch.sh                              # kernel with the accelerator, sources, fonts, QR library
 ./get_stock_firmware.sh root@192.168.1.1
-./fetch_luci.sh                         # LuCI, WireGuard and SPI packages
+./fetch_luci.sh                         # LuCI and WireGuard packages
 screen/build.sh
 ./pack.sh                               # build/openwrt.itb
 ./test_overlay.sh                       # checks the image in a container
@@ -66,8 +68,17 @@ Do not share your `build/openwrt.itb`. It contains Ubiquiti's tuning files, your
 ## Update
 
 Upload a new `build/openwrt.itb` on the travel page, under System, or run `./deploy.sh`. Do not use LuCI's "Flash new
-firmware image". There are no automatic security updates: `fetch.sh` always takes OpenWrt's latest snapshot, so
-rebuild from time to time.
+firmware image". There are no automatic security updates: rebuild from time to time.
+
+`fetch.sh` takes the latest release of kuncy7's build, or another one with `TAG=ipq50xx-2026.12.31 ./fetch.sh`. Only
+the newest releases stay online, so keep your `dl` and `build` folders if you want to rebuild the same version.
+
+## Without the accelerator
+
+The [`official-kernel`](../../tree/official-kernel) branch uses OpenWrt's own snapshot and none of the NSS parts. It reaches about
+350 Mbps down and 530 up over 5 GHz with the processor fully busy. Use it if you prefer to depend only on OpenWrt, or if
+the NSS build stops being maintained. It makes a good backup image: run it, press "Make current the backup" on the
+travel page, then install this one. The two keep separate settings.
 
 ## Go back to stock
 
@@ -77,9 +88,16 @@ rebuild from time to time.
 
 ## How it works
 
-The image is OpenWrt's own snapshot for the GL.iNet GL-B3000, which has the same IPQ5018 and QCN6122 chips, with
-this device's tree (`dts/`) and an extra ramdisk (`overlay/`). It always runs from RAM.
+The kernel and root filesystem come ready-made from [kuncy7/openwrt-nss-edma](https://github.com/kuncy7/openwrt-nss-edma),
+a build of OpenWrt that runs Qualcomm's NSS firmware on the IPQ5018. This project adds the device's tree (`dts/`) and an
+extra ramdisk (`overlay/`). The image always runs from RAM.
 
+- **The accelerator** forwards routed traffic and runs both radios' data path. The two network ports are plain ports with no
+  switch, like the Linksys MX6200, and `overlay/etc/uci-defaults/94-ux-nss` says so. The NSS firmware is closed source.
+- **Starting without cables.** The service that starts the accelerator gave up when no port had a link, and left Wi-Fi on
+  the processor until the next restart. `patches/nss-dwmac-up.patch` lets it go on.
+- **VPN.** The accelerator's connection manager slows WireGuard down, from about 147 to 42 Mbps in one test, so it is
+  paused while the VPN is up.
 - **Signed images.** U-Boot checks signatures against a key in its own device tree. The boot command removes that
   key from memory with `fdt rm /signature`. Nothing in the NOR flash changes except U-Boot's settings.
 - **5 GHz.** Ubiquiti's tuning file sets byte `0x45c`, which turns on polarization diversity, but leaves the antenna
@@ -100,6 +118,9 @@ this device's tree (`dts/`) and an extra ramdisk (`overlay/`). It always runs fr
 | `test/leak.sh` | Checks a running router for leaked connections |
 
 ## Credits and license
+
+The accelerator is the work of [kuncy7](https://github.com/kuncy7/openwrt-nss-edma), Julius Bairaktaris, George Moussalem and the
+others named in their README. Without their port to the IPQ5018 this router would be about half as fast.
 
 The [UniFi 6 Pro port](https://github.com/openwrt/openwrt/pull/26556) showed the signature workaround, and the
 [forum thread](https://forum.openwrt.org/t/openwrt-support-for-the-unifi-express-ux-uxg-lite/215265) collected
