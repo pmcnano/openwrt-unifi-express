@@ -28,8 +28,10 @@ save_log() {
 	umount "$mnt"
 }
 
+# "good" also means the NSS firmware runs and a Wi-Fi network is up. Cables may all be unplugged
 healthy() {
-	ubus -t 5 call network.interface.lan status >/dev/null 2>&1
+	ubus -t 5 call network.interface.lan status >/dev/null 2>&1 &&
+		[ -r "${UX_DEBUGFS:-/sys/kernel/debug}/qca-nss-drv/stats/n2h" ] && iw dev | grep -q 'type AP'
 }
 
 trap '' HUP
@@ -42,7 +44,6 @@ else
 	until healthy || [ $tries -ge 30 ]; do tries=$((tries + 1)); sleep 8; done
 	[ $tries -ge 30 ] || /usr/sbin/ux-boot healthy
 	save_log
-	[ $tries -ge 30 ] || exit 0	# the early stage still reboots unless someone logs in
 fi
 [ -e /tmp/stay ] && exit 0
 sync
