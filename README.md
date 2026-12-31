@@ -3,6 +3,9 @@
 Runs OpenWrt on Ubiquiti's UniFi Express and turns it into a small travel router. You do not need to open the
 case or connect a serial cable, and stock firmware stays installed as a fallback.
 
+> **This is the version without Qualcomm's network accelerator.** It uses only OpenWrt's own kernel. The
+> [main version](../../tree/main) is faster and leaves the processor free.
+
 > **Tested on one unit.** This changes how your router boots. The bootloader, calibration and stock
 > system are not modified, but you can still end up with a router that does not start. Make the backup first.
 > This project is not affiliated with Ubiquiti or OpenWrt.
