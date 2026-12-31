@@ -1,0 +1,22 @@
+--- a/usr/sbin/nss-dwmac-up
++++ b/usr/sbin/nss-dwmac-up
+@@ -43,7 +43,7 @@
+ eth_up() {
+   [ "$(cat /sys/class/net/$TRUNK/operstate 2>/dev/null)" = "up" ]
+ }
+-poll_until 30 eth_up || echo "WARN: $TRUNK not up after 30s, arming anyway"
++poll_until 8 eth_up || echo "$TRUNK not up after 8s, arming anyway"
+ 
+ lan_up() {
+   ubus call network.interface.lan status 2>/dev/null | grep -q '"up": true'
+@@ -258,7 +258,9 @@
+   return 0
+ }
+ 
+-fw_started() { grep -q started $GLUE_STATUS 2>/dev/null; }
++# A port without a cable starts when it gets one: with none plugged in, a running core is enough
++unplugged() { ! cat /sys/class/net/lan/carrier /sys/class/net/wan/carrier 2>/dev/null | grep -q 1; }
++fw_started() { grep -q started $GLUE_STATUS 2>/dev/null || { unplugged && nss_core_ready; }; }
+ poll_until 15 fw_started || {
+   echo "firmware takeover failed - staying on the host data path (same topology)"
+   wifi_load_now 0

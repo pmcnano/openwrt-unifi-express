@@ -18,6 +18,9 @@ for f in lib/preinit/05_ux_first_boot usr/sbin/ux-first-boot etc/init.d/ux-first
 [ -x etc/rc.d/S11ux-first-boot ] && echo "ok   service enabled"
 for c in IPQ5018 QCN6122; do n=$(strings -n 12 lib/firmware/ath11k/$c/hw1.0/board-2.bin | grep -c 'Ubiquiti-UniFi-Express'); [ "$n" = 2 ] && echo "ok   $c board file"; done
 sh -n etc/hotplug.d/firmware/10-unifi-express-caldata && echo "ok   parses caldata script"
+mkdir -p net/lan net/wan; echo "phys_if 0: waiting" > glue; touch core
+try() { echo $1 > net/lan/carrier; echo $2 > net/wan/carrier; chroot . /bin/busybox ash -c "GLUE_STATUS=/glue; nss_core_ready() { [ -r $3 ]; }; $(sed -n '/^unplugged()/p;/^fw_started()/p' usr/sbin/nss-dwmac-up | sed 's#/sys/class/net#/net#g'); fw_started && echo yes || echo no"; }
+[ "$(try 0 0 /core) $(try 0 0 /none) $(try 1 0 /core) $(try 0 1 /core)" = "yes no no no" ] && chroot . /bin/busybox ash -n /usr/sbin/nss-dwmac-up && echo "ok   accelerator starts without cables"; rm -rf net glue core
 [ -x etc/rc.d/S19nss ] && [ ! -e etc/modules.d/ath11k-ahb ] && echo "ok   accelerator service loads the Wi-Fi driver"
 cp -a etc/config tmp/config.sav; for f in 94-ux-nss 99-nss-topology; do chroot . /bin/busybox ash /etc/uci-defaults/$f; done
 [ "$(chroot . /sbin/uci -q get nss.general.trunk) $(chroot . /sbin/uci -q get nss.general.fw_mask) $(chroot . /sbin/uci -q get nss.general.fabric)" = "lan 0x3 none" ] && echo "ok   accelerator settings"
