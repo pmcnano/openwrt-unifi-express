@@ -11,7 +11,7 @@ case or connect a serial cable, and stock firmware stays installed as a fallback
 |---|---|
 | Works | 2.4 and 5 GHz Wi-Fi, LAN, WAN, Qualcomm's network accelerator (NSS), the 160x80 screen, WireGuard, saved settings, automatic fallback |
 | Speed | 600 Mbps down and 827 up on a phone over 5 GHz, about 950 by cable, with the processor mostly under 15% busy |
-| WireGuard | About 105 to 165 Mbps. The accelerator cannot carry it, so the processor does |
+| WireGuard | About 180 Mbps by cable. The accelerator cannot carry it, so the processor does |
 | Longest run | 16 hours 40 minutes, no crashes. Also three cold starts, and a start with no cables |
 | Not used | The LED controller in stock's device tree |
 | Not tested | Other hardware revisions, real hotel login pages, U-Boot's network recovery, clearing settings with the reset button |
@@ -96,8 +96,8 @@ extra ramdisk (`overlay/`). The image always runs from RAM.
   switch, like the Linksys MX6200, and `overlay/etc/uci-defaults/94-ux-nss` says so. The NSS firmware is closed source.
 - **Starting without cables.** The service that starts the accelerator gave up when no port had a link, and left Wi-Fi on
   the processor until the next restart. `patches/nss-dwmac-up.patch` lets it go on.
-- **VPN.** The accelerator's connection manager slows WireGuard down, from about 147 to 42 Mbps in one test, so it is
-  paused while the VPN is up.
+- **VPN.** The accelerator's connection manager slows WireGuard down, from about 180 to 53 Mbps in
+  repeated alternating tests, so it is paused while the VPN is up.
 - **Signed images.** U-Boot checks signatures against a key in its own device tree. The boot command removes that
   key from memory with `fdt rm /signature`. Nothing in the NOR flash changes except U-Boot's settings.
 - **5 GHz.** Ubiquiti's tuning file sets byte `0x45c`, which turns on polarization diversity, but leaves the antenna

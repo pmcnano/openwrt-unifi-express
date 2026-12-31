@@ -1,5 +1,5 @@
 # The NSS firmware cannot carry WireGuard, and its connection manager slows it down a lot:
-# phone or laptop through the VPN 42 Mbit/s with it, 147 without. Pause it while the VPN is up.
+# a laptop through the VPN gets 53 Mbit/s with it, 180 without. Pause it while the VPN is up.
 [ "$INTERFACE" = ux_vpn ] || exit 0
 case "$ACTION" in ifup) stop=1 ;; ifdown) stop=0 ;; *) exit 0 ;; esac
 for v in 4 6; do echo $stop > /sys/kernel/debug/ecm/front_end_ipv${v}_stop; done 2>/dev/null
