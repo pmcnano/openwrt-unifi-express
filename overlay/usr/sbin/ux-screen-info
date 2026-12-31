@@ -1,0 +1,52 @@
+#!/bin/sh
+# key=value lines for ux-screen: the network to show (5 GHz if there is one), upstream, VPN, clients, temperature,
+# and as "host" the address of this router, which the travel page can change
+. /lib/functions.sh
+
+pick() {
+	local mode disabled device band radio_off
+	config_get mode "$1" mode
+	config_get_bool disabled "$1" disabled 0
+	config_get device "$1" device
+	config_get band "$device" band
+	config_get_bool radio_off "$device" disabled 0
+	[ "$mode" = ap ] && [ "$disabled$radio_off" = 00 ] || return 0
+	[ -z "$chosen" ] || [ "$band" = 5g ] || return 0
+	chosen="$1"
+}
+
+config_load wireless
+config_foreach pick wifi-iface
+if [ -n "$chosen" ]; then
+	for field in ssid key encryption; do
+		config_get value "$chosen" $field
+		[ $field = encryption ] && field=enc
+		echo "$field=$value"
+	done
+fi
+plain() { sed "s/’/'/g" | tr -d '\200-\377'; }	# the screen's font is ASCII
+
+for up in wan wwan; do	# the cable is preferred, as in the routes
+	status="$(ubus call network.interface.$up status 2>/dev/null)"
+	addr="$(echo "$status" | jsonfilter -q -e '@["ipv4-address"][0].address')"
+	[ -n "$addr" ] && {
+		echo "wan=$addr"
+		echo "dev=$(echo "$status" | jsonfilter -q -e '@.l3_device')"
+		[ $up = wan ] && echo "via=Cable" || echo "via=$(uci -q get wireless.ux_sta.ssid | plain)"
+		break
+	}
+done
+if [ "$(uci -q get network.ux_vpn)" = interface ] && [ "$(uci -q get network.ux_vpn.disabled)" != 1 ]; then
+	seen="$(wg show ux_vpn latest-handshakes 2>/dev/null | cut -f2)"
+	echo "vpn=$(uci -q get "ux-travel.$(uci -q get ux-travel.main.vpn).name" | plain)"
+	echo "server=$(uci -q get network.ux_vpn_peer.endpoint_host)"
+	[ "${seen:-0}" -gt 0 ] && [ $(($(date +%s) - seen)) -lt 200 ] && echo vpnup=1
+fi
+ping -c 1 -W 1 -w 1 1.1.1.1 >/dev/null 2>&1 && echo online=1 || echo online=0
+clients=0
+for dev in $(iw dev | awk '$1 == "Interface" { print $2 }'); do
+	clients=$((clients + $(iw dev "$dev" station dump | grep -c '^Station')))
+done
+echo "clients=$clients"
+echo "temp=$(($(cat /sys/class/thermal/thermal_zone*/temp 2>/dev/null | sort -n | tail -1) / 1000))"
+echo "host=$(ubus call network.interface.lan status 2>/dev/null | jsonfilter -q -e '@["ipv4-address"][0].address')"
