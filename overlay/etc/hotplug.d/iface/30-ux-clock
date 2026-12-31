@@ -1,0 +1,1 @@
+[ "$ACTION" = ifup ] && case "$INTERFACE" in wan|wwan) /usr/sbin/ux-clock "$INTERFACE" </dev/null >/dev/null 2>&1 & ;; esac

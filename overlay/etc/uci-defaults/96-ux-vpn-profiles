@@ -1,0 +1,21 @@
+# Keep the one VPN configuration of earlier images as the first saved one
+[ "$(uci -q get network.ux_vpn)" = interface ] && [ -z "$(uci -q get ux-travel.main.vpn)" ] && {
+	touch /etc/config/ux-travel
+	uci set ux-travel.main=travel
+	uci set ux-travel.main.vpn=v1
+	uci set ux-travel.v1=vpn
+	uci set ux-travel.v1.name="$(uci -q get network.ux_vpn_peer.endpoint_host)"
+	copy() { # copy option|list SECTION NAME...
+		local kind="$1" from="$2" o v; shift 2
+		for o in "$@"; do for v in $(uci -q get "network.$from.$o"); do
+			[ "$kind" = list ] && uci add_list "ux-travel.v1.$o=$v" || uci set "ux-travel.v1.$o=$v"
+		done; done
+	}
+	copy option ux_vpn private_key mtu
+	copy list ux_vpn addresses dns
+	copy option ux_vpn_peer public_key preshared_key endpoint_host endpoint_port persistent_keepalive
+	copy list ux_vpn_peer allowed_ips
+	uci commit ux-travel
+}
+[ -e /etc/config/ux-travel ] && chmod 600 /etc/config/ux-travel
+exit 0

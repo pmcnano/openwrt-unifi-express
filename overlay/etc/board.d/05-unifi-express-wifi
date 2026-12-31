@@ -1,0 +1,14 @@
+#!/bin/sh
+# First Wi-Fi settings. pack.sh writes /etc/ux-wifi from config.env: one value on each line.
+
+. /lib/functions/uci-defaults.sh
+
+[ "$(board_name)" = "ubnt,unifi-express" ] && [ -s /etc/ux-wifi ] || exit 0
+{ read -r ssid; read -r password; read -r country; } < /etc/ux-wifi
+
+board_config_update
+ucidef_set_wireless 2g "$ssid" psk2+ccmp "$password"
+ucidef_set_wireless 5g "$ssid" psk2+ccmp "$password"
+ucidef_set_country "$country"
+board_config_flush
+exit 0

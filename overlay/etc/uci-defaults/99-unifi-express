@@ -1,0 +1,4 @@
+# Phone on 5 GHz: 176/300 Mbit/s without this, 387/516 with it
+uci -q set firewall.@defaults[0].flow_offloading=1
+uci -q commit firewall
+exit 0

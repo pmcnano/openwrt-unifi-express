@@ -1,0 +1,11 @@
+# Hotels and home routers use 192.168.x; the same range on both sides breaks routing. Chosen at random,
+# outside Docker's 172.17-31 too. An address the owner already changed is kept.
+case "$(uci -q get network.lan.ipaddr)" in
+192.168.1.1|192.168.1.1/24)
+	uci -q delete network.lan.ipaddr
+	uci -q delete network.lan.netmask
+	uci add_list network.lan.ipaddr=10.213.87.1/24
+	uci commit network
+	;;
+esac
+exit 0

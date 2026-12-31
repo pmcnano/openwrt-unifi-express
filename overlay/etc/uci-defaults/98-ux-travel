@@ -1,0 +1,30 @@
+# Interfaces and firewall rules the travel page switches on and off
+touch /etc/config/ux-travel
+uci -q batch <<-'UCI'
+	set network.wan.metric=10
+	set network.wwan=interface
+	set network.wwan.proto=dhcp
+	set network.wwan.metric=20
+	commit network
+	add_list firewall.@zone[1].network=wwan
+	delete firewall.@forwarding[0]
+	set firewall.ux_lan_wan=forwarding
+	set firewall.ux_lan_wan.src=lan
+	set firewall.ux_lan_wan.dest=wan
+	set firewall.ux_vpn_zone=zone
+	set firewall.ux_vpn_zone.name=vpn
+	set firewall.ux_vpn_zone.network=ux_vpn
+	set firewall.ux_vpn_zone.input=REJECT
+	set firewall.ux_vpn_zone.output=ACCEPT
+	set firewall.ux_vpn_zone.forward=DROP
+	set firewall.ux_vpn_zone.masq=1
+	set firewall.ux_vpn_zone.mtu_fix=1
+	set firewall.ux_lan_vpn=forwarding
+	set firewall.ux_lan_vpn.src=lan
+	set firewall.ux_lan_vpn.dest=vpn
+	set firewall.ux_lan_vpn.enabled=0
+	commit firewall
+	set dhcp.@dnsmasq[0].rebind_protection=0
+	commit dhcp
+UCI
+exit 0

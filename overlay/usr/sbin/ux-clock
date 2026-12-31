@@ -1,0 +1,21 @@
+#!/bin/sh
+# There is no clock battery, and WireGuard servers refuse a handshake older than the last one. A VPN that
+# carries everything then also blocks NTP, so get the time around it. Usage: ux-clock INTERFACE
+. /lib/functions/network.sh
+SERVERS="162.159.200.1 162.159.200.123 216.239.35.0 216.239.35.4"	# Cloudflare and Google, by address: no DNS yet
+
+for _ in $(seq 40); do
+	network_flush_cache
+	network_get_device dev "$1" && network_get_gateway gw "$1" 1 || exit 0
+	peers=
+	for s in $SERVERS; do
+		ip route replace "$s" via "$gw" dev "$dev" && peers="$peers -p $s"
+	done
+	before="$(date +%s)"; up="$(cut -d. -f1 /proc/uptime)"
+	if timeout 6 ntpd -n -q $peers; then
+		logger -t ux-clock "set from $1, was off by $(($(date +%s) - before - $(cut -d. -f1 /proc/uptime) + up))s"
+		exit 0
+	fi
+	sleep 9
+done
+logger -t ux-clock "no time from $1"

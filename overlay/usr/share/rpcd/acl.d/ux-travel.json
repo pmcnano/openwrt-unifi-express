@@ -1,0 +1,8 @@
+{
+	"ux-travel": {
+		"description": "Travel page",
+		"read": { "ubus": { "ux.travel": [ "status", "scan", "devices", "images", "vpn_get" ] } },
+		"write": { "ubus": { "ux.travel": [ "join", "leave", "forget", "wifi", "lan", "vpn_save", "vpn_delete", "vpn_use", "vpn", "set_time", "image_install", "image_backup" ] },
+			"cgi-io": [ "upload" ], "file": { "/tmp/ux-upload.itb": [ "write" ] } }
+	}
+}

@@ -1,0 +1,53 @@
+#!/usr/bin/ucode
+// Slow checks for the travel page. rpcd runs one call at a time and also serves "iwinfo", so doing
+// these inside its plugin blocks every page and deadlocks. Usage: ux-travel-probe internet|scan
+'use strict';
+
+import { popen, writefile, rename } from 'fs';
+import { cursor } from 'uci';
+import { connect } from 'ubus';
+
+function save(name, data) {
+	writefile(`/tmp/${name}.new`, sprintf('%J', data));
+	rename(`/tmp/${name}.new`, `/tmp/${name}`);
+}
+
+// 204 is the open internet; anything else that answers is a hotel login page
+function internet() {
+	let p = popen("printf 'GET /generate_204 HTTP/1.0\\r\\nHost: connectivitycheck.gstatic.com\\r\\n\\r\\n' | timeout -k 1 5 nc connectivitycheck.gstatic.com 80 2>/dev/null");
+	let reply = p.read('all') ?? '';
+	p.close();
+	let code = match(reply, /^HTTP\/[0-9.]+ ([0-9]+)/)?.[1];
+	if (code == '204') return { state: 'online' };
+	if (!code) return { state: 'offline' };
+	let url = match(reply, /\n[Ll]ocation: *(https?:\/\/[^\r\n ]+)/)?.[1];
+	return { state: 'portal', url: url ?? 'http://connectivitycheck.gstatic.com/generate_204' };
+}
+
+function security(e) {
+	if (!e?.enabled) return 'none';
+	let auth = e.authentication ?? [];
+	if ('802.1x' in auth) return 'enterprise';
+	if ('sae' in auth) return 'psk' in auth ? 'sae-mixed' : 'sae';
+	if ('psk' in auth) return 2 in (e.wpa ?? []) ? 'psk2' : 'psk';
+	return 'unsupported';
+}
+
+function scan() {
+	let bus = connect(), uci = cursor(), best = {};
+	let own = [ uci.get('wireless', 'default_radio0', 'ssid'), uci.get('wireless', 'default_radio1', 'ssid') ];
+	for (let name, radio in bus.call('network.wireless', 'status') ?? {}) {
+		let dev = filter(radio.interfaces ?? [], (i) => i.config?.mode == 'ap')[0]?.ifname;
+		if (!dev) continue;
+		for (let n in bus.call('iwinfo', 'scan', { device: dev })?.results ?? []) {
+			if (!n.ssid || n.ssid in own) continue;
+			let band = n.channel > 14 ? '5g' : '2g', id = band + n.ssid;
+			if (!best[id] || best[id].signal < n.signal)
+				best[id] = { ssid: n.ssid, band, signal: n.signal, channel: n.channel, security: security(n.encryption) };
+		}
+	}
+	return sort(values(best), (a, b) => b.signal - a.signal);
+}
+
+if (ARGV[0] == 'internet') save('ux-internet', { at: time(), ...internet() });
+else if (ARGV[0] == 'scan') save('ux-scan', { networks: scan() });

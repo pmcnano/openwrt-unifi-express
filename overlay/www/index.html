@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-store">
+<title>UniFi Express</title>
+<link rel="icon" type="image/svg+xml" href="/ux-icon.svg">
+<link rel="icon" type="image/png" href="/ux-icon.png">
+<link rel="apple-touch-icon" href="/ux-icon.png">
+<style>
+:root { --bg:#eceff1; --card:#fff; --ink:#15191c; --soft:#5d6970; --line:#dde3e6; --blue:#1763c6; --ok:#178a4c; --bad:#c2362b; --warn:#9a6200; color-scheme:light dark; }
+@media (prefers-color-scheme:dark) { :root { --bg:#101315; --card:#1a1f22; --ink:#edf1f3; --soft:#98a5ac; --line:#2b3236; --blue:#7ab4ff; --ok:#4fd68a; --bad:#ff8378; --warn:#ffc266; } }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; }
+main { max-width:30rem; margin:0 auto; padding:1rem 1rem calc(2rem + env(safe-area-inset-bottom)); display:grid; gap:.75rem; }
+main > * { min-width:0; }
+h1,h2,p { margin:0; } h2 { font-size:1.05rem; font-weight:650; }
+section { background:var(--card); border-radius:1rem; padding:1rem; display:grid; gap:.75rem; }
+section > * { min-width:0; }
+/* the same pill as the router's own display */
+#hero { background:#000; color:#fff; border-radius:999px; padding:1.4rem 3rem; min-height:9.5rem; text-align:center; display:grid; align-content:center; gap:.2rem; }
+#hero h1 { font-size:1.6rem; font-weight:650; letter-spacing:-.01em; }
+#hero p { color:#a9b3b9; font-size:.9rem; overflow-wrap:anywhere; }
+#hero .speed { color:#fff; font-variant-numeric:tabular-nums; }
+#hero .down { color:#3cdc78; } #hero .up { color:#5aaaff; }
+.on h1 { color:#3cdc78; } .off h1 { color:#ff6b6b; } .portal h1 { color:#ffb43c; }
+.head { display:flex; justify-content:space-between; align-items:center; gap:.75rem; }
+.soft { color:var(--soft); font-size:.9rem; } .bad { color:var(--bad); font-size:.9rem; } .good { color:var(--ok); font-size:.9rem; }
+button,.button { font:inherit; font-weight:600; min-height:2.75rem; padding:.5rem 1rem; border-radius:.7rem; border:1px solid var(--line); background:transparent; color:var(--ink); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; justify-content:center; }
+button.main,.button.main { background:var(--blue); border-color:var(--blue); color:#fff; }
+@media (prefers-color-scheme:dark) { button.main,.button.main { color:#08182b; } }
+button:disabled { opacity:.5; cursor:default; }
+:focus-visible { outline:3px solid var(--blue); outline-offset:2px; }
+label { display:grid; gap:.3rem; font-size:.9rem; color:var(--soft); }
+input,textarea { font:inherit; font-size:16px; color:var(--ink); background:var(--bg); border:1px solid var(--line); border-radius:.6rem; padding:.6rem .7rem; width:100%; min-width:0; }
+textarea { min-height:8rem; font-family:ui-monospace,Menlo,monospace; font-size:14px; resize:vertical; }
+form { display:grid; gap:.75rem; }
+ul { list-style:none; margin:0; padding:0; } li { border-top:1px solid var(--line); } li:first-child { border-top:0; }
+.net { width:100%; border:0; border-radius:0; padding:.7rem 0; justify-content:space-between; gap:1rem; font-weight:500; text-align:left; }
+.net span:first-child, .dev span:first-child { overflow-wrap:anywhere; min-width:0; }
+.net .soft,.dev .soft { flex:none; }
+.dev { display:flex; justify-content:space-between; gap:1rem; padding:.6rem 0; }
+.row { display:flex; flex-wrap:wrap; gap:.5rem; } .row > * { flex:1 1 auto; }
+#images > div:last-child { display:grid; gap:.75rem; }
+li form { padding:0 0 1rem; }
+.switch { appearance:none; width:3.4rem; height:2rem; padding:0; border-radius:1rem; background:var(--line); border:0; position:relative; cursor:pointer; flex:none; transition:background .15s; }
+.switch::after { content:""; position:absolute; inset:.2rem auto .2rem .2rem; width:1.6rem; border-radius:50%; background:#fff; box-shadow:0 1px 3px #0005; transition:transform .15s; }
+.switch:checked { background:var(--ok); } .switch:checked::after { transform:translateX(1.4rem); }
+#qr { background:#fff; border-radius:.75rem; padding:.75rem; width:12rem; justify-self:center; } #qr svg { display:block; width:100%; height:auto; }
+footer { text-align:center; } footer a,#lannew a { color:var(--blue); display:inline-block; padding:.75rem; }
+.col { display:grid; gap:.75rem; align-content:start; } .col > * { min-width:0; }
+.vpn { display:flex; align-items:center; gap:.5rem; padding:.3rem 0; }
+.vpn label { flex:1; min-width:0; display:flex; align-items:center; gap:.7rem; min-height:2.75rem; color:var(--ink); font-size:1rem; cursor:pointer; }
+.vpn label span { min-width:0; overflow-wrap:anywhere; } .vpn small { display:block; color:var(--soft); font-size:.85rem; }
+.vpn input { appearance:auto; width:1.2rem; height:1.2rem; flex:none; accent-color:var(--ok); }
+@media (min-width:52rem) {
+	main { padding-top:1.5rem; gap:1rem; }
+	#app { max-width:66rem; grid-template-columns:1fr 1fr; align-items:start; }
+	#app > :not(.col) { grid-column:1 / -1; } .col { gap:1rem; }
+	section { padding:1.25rem; }
+	#hero { grid-template-columns:1fr auto; column-gap:2rem; text-align:left; min-height:7rem; padding:1.25rem 3.5rem; }
+	#hero h1 { font-size:2rem; } #hero h1,#via { grid-column:1; }
+	#hero .speed { grid-column:2; grid-row:1 / span 2; align-self:center; font-size:1.35rem; }
+	#nets { max-height:24rem; overflow-y:auto; padding-right:.5rem; }
+}
+@media (prefers-reduced-motion:reduce) { * { transition:none !important; } }
+</style>
+</head>
+<body>
+<main id="login" hidden>
+	<section><h2>UniFi Express</h2>
+		<form><label>Router password<input type="password" name="password" autocomplete="current-password"></label>
+		<p class="bad" role="alert" hidden></p><button class="main">Log in</button></form></section>
+</main>
+<main id="app" hidden>
+	<div id="hero" role="status"><h1>Checking…</h1><p id="via"></p><p class="speed" hidden><span class="down">↓</span> <span id="rx"></span> <span class="up">↑</span> <span id="tx"></span> Mbps</p></div>
+	<section id="clock" hidden><div class="head"><div><h2>The router’s clock is wrong</h2><p class="soft" id="clockoff"></p></div><button class="main">Use this device’s time</button></div><p class="bad" role="alert" hidden></p></section>
+	<section id="portal" hidden><h2>This network wants you to log in</h2><p class="soft">Open its page and finish there. All your devices get internet afterwards.</p><p class="soft" id="portalvpn" hidden>Turn the VPN off first, or the page will not open.</p><a class="button main" target="_blank" rel="noopener noreferrer">Open login page</a></section>
+	<section id="clash" hidden><h2>This network uses the same addresses as yours</h2><p class="soft">Pages and logins may not load until you change your router’s address.</p><button class="main">Change address</button></section>
+	<div class="col">
+	<section id="join"><div class="head"><h2>Join a Wi-Fi</h2><button id="scan">Search</button></div>
+		<p id="joinstate" role="status" hidden></p><button id="leave" hidden>Disconnect</button><ul id="nets"></ul></section>
+	<section id="vpn"><div class="head"><h2>VPN</h2><input class="switch" id="vpnon" type="checkbox" role="switch" aria-label="VPN"></div><p class="soft" id="vpnstate"></p>
+		<ul id="vpns" role="radiogroup" aria-label="VPN configuration"></ul>
+		<button id="vpnadd">Add configuration</button>
+		<form id="vpnform" hidden><label>Name<input name="name" maxlength="32" required autocomplete="off" placeholder="Home"></label><label>WireGuard configuration<textarea name="config" required spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="[Interface]&#10;PrivateKey = …"></textarea></label>
+		<p class="soft" id="vpnkeep" hidden>Leave (saved) as it is to keep the current key.</p>
+		<div class="row"><button type="button" id="vpnfile">Choose file</button><button type="button" id="vpndelete">Delete</button><button type="button" id="vpncancel">Cancel</button><button class="main">Save</button></div><input type="file" accept=".conf,text/plain" hidden><p class="bad" role="alert" hidden></p></form></section>
+	<section id="devices"><h2>Devices</h2><ul></ul></section>
+	</div><div class="col">
+	<section id="wifi"><div class="head"><h2>My Wi-Fi</h2><button id="wifiedit">Change</button></div><p id="wifiname"></p><div id="qr"></div>
+		<form hidden><label>5 GHz name<input name="ssid5g" maxlength="32" required></label><label>2.4 GHz name<input name="ssid2g" maxlength="32" required></label><label>Password for both<input name="key" minlength="8" maxlength="63" required autocomplete="off" autocapitalize="off"></label>
+		<p class="soft">Your devices disconnect, and have to join again with the new details.</p><p class="bad" role="alert" hidden></p><button class="main">Save</button></form></section>
+	<section id="lan"><div class="head"><h2>Router address</h2><button id="lanedit">Change</button></div><p id="lanip"></p>
+		<form hidden><p class="soft">Pick a range, or type your own.</p><div class="row" id="ranges"></div><button type="button" id="more">Other suggestions</button>
+		<label>Address<input name="ip" inputmode="decimal" autocomplete="off" required></label>
+		<p class="soft">Every device disconnects for a few seconds and gets a new address.</p><p class="bad" role="alert" hidden></p><button class="main">Save</button></form>
+		<p id="lannew" role="status" hidden></p></section>
+	<section id="images"><div class="head"><h2>System</h2><button id="imgshow">Show</button></div>
+		<div hidden><p class="bad" id="imgwarn" hidden>The newest image did not start, so the router is running the backup.</p>
+		<ul><li class="dev"><span>Current</span><span class="soft" id="imgcurrent"></span></li><li class="dev"><span>Backup</span><span class="soft" id="imgbackup"></span></li></ul>
+		<p class="soft">The router uses the backup if the current image does not start.</p>
+		<div class="row"><button id="imgfile">Upload image</button><button id="imgkeep">Make current the backup</button></div><input type="file" accept=".itb" hidden><p id="imgstate" role="status" hidden></p></div></section>
+	</div>
+	<footer><a href="/cgi-bin/luci/">All settings (LuCI)</a></footer>
+</main>
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), none = '0'.repeat(32);
+let token = sessionStorage.getItem('ux-token') || none, last, busy = false, timer, drawnQr;
+
+function el(tag, props = {}, ...kids) { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; }
+function say(e, message) { e.textContent = message || ''; e.hidden = !message; }
+
+async function rpc(object, method, args = {}) {
+	const r = await fetch('/ubus', { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'call', params: [token, object, method, args] }) });
+	const j = await r.json();
+	if (j.error) { const e = new Error('denied'); e.denied = j.error.code === -32002; throw e; }
+	if (j.result[0]) { const e = new Error('failed'); e.denied = j.result[0] === 6; throw e; }
+	return j.result[1] || {};
+}
+const travel = (method, args) => rpc('ux.travel', method, args);
+
+function showLogin() { clearTimeout(timer); token = none; sessionStorage.removeItem('ux-token'); $('#app').hidden = true; $('#login').hidden = false; }
+
+$('#login form').onsubmit = async ev => {
+	ev.preventDefault(); const f = ev.target; say($('.bad', f));
+	try {
+		token = none;
+		token = (await rpc('session', 'login', { username: 'root', password: f.password.value, timeout: 3600 })).ubus_rpc_session;
+		sessionStorage.setItem('ux-token', token); f.reset(); start();
+	} catch (e) { say($('.bad', f), e.denied ? 'Wrong password.' : 'The router did not answer. Try again.'); }
+};
+
+function start() { $('#login').hidden = true; $('#app').hidden = false; tick(); refreshDevices(); }
+
+async function tick() {
+	clearTimeout(timer);
+	if (!busy) try { draw(await travel('status')); } catch (e) {
+		if (e.denied) return showLogin();
+		$('#hero').className = ''; $('#hero h1').textContent = 'Reconnecting…'; $('#via').textContent = 'Check that you are on this router’s Wi-Fi'; $('.speed').hidden = true;
+	}
+	timer = setTimeout(tick, document.hidden ? 15000 : 3000);
+}
+
+const mbps = v => v < 9.95 ? v.toFixed(1) : Math.round(v);
+
+function draw(s) {
+	const now = performance.now(), state = s.internet.state, hero = $('#hero');
+	hero.className = { online: 'on', offline: 'off', portal: 'portal' }[state] || '';
+	$('h1', hero).textContent = { online: 'Online', offline: 'Offline', portal: 'Login needed', checking: 'Checking…' }[state];
+	$('#via').textContent = s.via ? (s.via === 'cable' ? 'By cable' : 'Through ' + s.uplink) + (s.address ? ' · ' + s.address : '') : 'Plug in a cable or join a Wi-Fi';
+	if (state === 'offline' && s.via && s.vpn.on) {
+		hero.className = 'portal'; $('h1', hero).textContent = 'VPN not connected';
+		$('#via').textContent = 'Turn it off if this network needs a login';
+	}
+	const same = last && last.s.address === s.address && s.rx >= last.s.rx && s.tx >= last.s.tx;
+	$('.speed').hidden = !(same && s.via);
+	if (same) { const t = (now - last.now) / 1000; $('#rx').textContent = mbps((s.rx - last.s.rx) * 8 / 1e6 / t); $('#tx').textContent = mbps((s.tx - last.s.tx) * 8 / 1e6 / t); }
+	last = { s, now };
+
+	$('#portal').hidden = state !== 'portal';
+	if (state === 'portal') { $('#portal a').href = /^https?:\/\//.test(s.internet.url) ? s.internet.url : '#'; $('#portalvpn').hidden = !s.vpn.on; }
+
+	const j = s.join.state, note = $('#joinstate');
+	say(note, j === 'joining' ? 'Joining ' + s.uplink + '… your Wi-Fi may drop for a few seconds.' : j === 'failed' ? s.join.reason + '.' : s.uplink && s.via === 'cable' ? 'Joined ' + s.uplink + '. The cable is used while it is plugged in.' : s.uplink ? 'Joined ' + s.uplink : '');
+	note.className = j === 'failed' ? 'bad' : j === 'joining' ? 'soft' : 'good';
+	$('#leave').hidden = !s.uplink || j === 'joining';
+
+	const v = s.vpn, sw = $('#vpnon'), current = v.saved.find(x => x.id === v.active), where = current ? current.name : v.endpoint;
+	sw.hidden = !v.configured; if (!sw.disabled) sw.checked = !!v.on;
+	$('#vpnstate').textContent = !v.configured ? 'Paste or upload a WireGuard configuration.' : !v.on ? 'Off' : v.connected ? 'Connected to ' + where : 'Connecting to ' + where + '…';
+	drawVpns(v);
+
+	const off = Math.round(s.time - Date.now() / 1000);
+	$('#clock').hidden = Math.abs(off) < 60;
+	$('#clockoff').textContent = 'It is ' + span(Math.abs(off)) + (off < 0 ? ' behind' : ' ahead of') + ' this device. A VPN may not connect until it is right.';
+
+	$('#clash').hidden = !s.lan.clash; $('#lanip').textContent = s.lan.ip;
+	const w = s.wifi, open = !$('#wifi form').hidden;
+	$('#wifiname').textContent = w.ssid5g === w.ssid2g ? w.ssid5g : w.ssid5g + ' and ' + w.ssid2g;
+	if (!open) for (const k of ['ssid5g', 'ssid2g', 'key']) $('#wifi form')[k].value = w[k] || '';
+	drawQr(w);
+}
+
+async function drawQr(w) {
+	const esc = t => t.replace(/([\\;,:"])/g, '\\$1'), data = `WIFI:T:WPA;S:${esc(w.ssid5g)};P:${esc(w.key)};;`;
+	if (data === drawnQr) return; drawnQr = data;
+	try {
+		const lib = new Function('baseclass', await (await fetch('/luci-static/resources/uqr.js')).text())({ extend: o => o });
+		$('#qr').innerHTML = lib.renderSVG(data, { border: 1 }); const svg = $('#qr svg'), size = parseFloat(svg.getAttribute('width'));
+		if (!svg.hasAttribute('viewBox') && size) svg.setAttribute('viewBox', `0 0 ${size} ${size}`);
+		svg.removeAttribute('width'); svg.removeAttribute('height'); svg.setAttribute('role', 'img'); $('#qr svg').setAttribute('aria-label', 'QR code to join ' + w.ssid5g);
+	} catch (e) { $('#qr').hidden = true; }
+}
+
+$('#scan').onclick = async ev => {
+	const b = ev.target; b.disabled = true; b.textContent = 'Searching…';
+	try {
+		let r = await travel('scan', { start: true });
+		for (let i = 0; r.running && i < 40; i++) { await new Promise(d => setTimeout(d, 1000)); r = await travel('scan', { start: false }); }
+		if (r.running) throw new Error('timeout');
+		listNetworks(r.networks);
+	} catch (e) { if (e.denied) showLogin(); else $('#nets').replaceChildren(el('li', { className: 'bad', textContent: 'The search failed. Try again.' })); }
+	b.disabled = false; b.textContent = 'Search again';
+};
+
+function listNetworks(nets) {
+	$('#nets').replaceChildren(...nets.map(n => {
+		const ok = !['enterprise', 'unsupported'].includes(n.security), known = last?.s.known.includes(n.ssid);
+		const bars = n.signal > -60 ? 'strong' : n.signal > -72 ? 'fair' : 'weak';
+		const b = el('button', { className: 'net', disabled: !ok }, el('span', { textContent: n.ssid }), el('span', { className: 'soft', textContent: ok ? [known ? 'saved' : n.security === 'none' ? 'open' : '', bars, n.band === '5g' ? '5 GHz' : '2.4 GHz'].filter(Boolean).join(' · ') : 'not supported' }));
+		const li = el('li', {}, b); b.onclick = () => pick(li, n, known); return li;
+	}));
+	if (!nets.length) $('#nets').append(el('li', { className: 'soft', textContent: 'No networks found.' }));
+}
+
+function pick(li, n, known) {
+	const was = $('form', li); document.querySelectorAll('#nets form').forEach(f => f.remove()); if (was) return;
+	const key = el('input', { type: 'password', name: 'key', autocomplete: 'off', placeholder: known ? 'Saved' : '' }), err = el('p', { className: 'bad', hidden: true });
+	const row = el('div', { className: 'row' }, el('button', { className: 'main', textContent: 'Join' })), f = el('form', {}, err, row);
+	if (n.security !== 'none') f.prepend(el('label', { textContent: 'Password' }, key));
+	if (known) row.append(el('button', { type: 'button', textContent: 'Forget', onclick: async () => { await travel('forget', { ssid: n.ssid }); f.remove(); tick(); } }));
+	f.onsubmit = async ev => {
+		ev.preventDefault();
+		try { const r = await travel('join', { ssid: n.ssid, band: n.band, security: n.security, key: key.value }); if (r.error) return say(err, r.error + '.'); $('#nets').replaceChildren(); $('#join').scrollIntoView({ block: 'nearest' }); setTimeout(tick, 500); }
+		catch (e) { say(err, 'The router did not answer. Try again.'); }
+	};
+	li.append(f); (n.security === 'none' ? $('button', f) : key).focus();
+}
+$('#leave').onclick = async () => { await travel('leave').catch(() => {}); tick(); };
+
+$('#vpnon').onchange = async ev => { const sw = ev.target; sw.disabled = true; await travel('vpn', { on: sw.checked }).catch(() => {}); setTimeout(() => { sw.disabled = false; tick(); }, 2500); };
+function span(t) { const [n, u] = t < 5400 ? [t / 60, 'minute'] : t < 129600 ? [t / 3600, 'hour'] : [t / 86400, 'day']; const r = Math.round(n); return r + ' ' + u + (r === 1 ? '' : 's'); }
+$('#clock button').onclick = async ev => {
+	const err = $('#clock .bad'); ev.target.disabled = true; say(err);
+	try { const r = await travel('set_time', { time: Math.round(Date.now() / 1000) }); if (r.error) say(err, r.error + '.'); } catch (e) { say(err, 'The router did not answer. Try again.'); }
+	ev.target.disabled = false; tick();
+};
+
+let drawnVpns, editing = '';
+function drawVpns(v) {
+	const key = JSON.stringify([v.saved, v.active]); if (key === drawnVpns) return; drawnVpns = key;
+	$('#vpns').replaceChildren(...v.saved.map(x => {
+		const pick = el('input', { type: 'radio', name: 'vpnpick', checked: x.id === v.active });
+		pick.onchange = async () => { drawnVpns = ''; $('#vpnstate').textContent = 'Switching to ' + x.name + '…'; const r = await travel('vpn_use', { id: x.id }).catch(() => ({ error: 1 })); setTimeout(tick, r.error ? 0 : 2500); };
+		return el('li', { className: 'vpn' }, el('label', {}, pick, el('span', {}, x.name, x.name === x.endpoint ? '' : el('small', { textContent: x.endpoint }))), el('button', { textContent: 'Edit', ariaLabel: 'Edit ' + x.name, onclick: () => editVpn(x.id) }));
+	}));
+}
+async function editVpn(id) {
+	const f = $('#vpnform'); f.reset(); say($('.bad', f)); editing = id; $('#vpndelete').hidden = $('#vpnkeep').hidden = !id;
+	if (id) try { const r = await travel('vpn_get', { id }); if (r.error) return tick(); f.elements.name.value = r.name; f.config.value = r.config; } catch (e) { return; }
+	f.hidden = false; $('#vpnadd').hidden = true; f.querySelector('input').focus();
+}
+function closeVpn() { $('#vpnform').hidden = true; $('#vpnform').reset(); $('#vpnadd').hidden = false; }
+$('#vpnadd').onclick = () => editVpn('');
+$('#vpncancel').onclick = closeVpn;
+$('#vpndelete').onclick = async () => { if (confirm('Delete this VPN configuration?')) { await travel('vpn_delete', { id: editing }).catch(() => {}); closeVpn(); tick(); } };
+$('#vpnfile').onclick = () => $('#vpnform input[type=file]').click();
+$('#vpnform input[type=file]').onchange = async ev => {
+	const f = $('#vpnform'), file = ev.target.files[0]; if (!file) return;
+	f.config.value = await file.text(); if (!f.elements.name.value) f.elements.name.value = file.name.replace(/\.[^.]*$/, '').slice(0, 32); ev.target.value = '';
+};
+async function save(f, method, args) {
+	const err = $('.bad', f); say(err);
+	try { const r = await travel(method, args); if (r.error) return say(err, r.error + '.'); f.hidden = true; return true; } catch (e) { say(err, 'The router did not answer. Try again.'); }
+}
+$('#vpnform').onsubmit = async ev => { ev.preventDefault(); const f = ev.target; if (await save(f, 'vpn_save', { id: editing, name: f.elements.name.value.trim(), config: f.config.value })) { closeVpn(); tick(); } };
+$('#wifiedit').onclick = () => { $('#wifi form').hidden = !$('#wifi form').hidden; };
+$('#wifi form').onsubmit = ev => { ev.preventDefault(); const f = ev.target; save(f, 'wifi', { ssid5g: f.ssid5g.value, ssid2g: f.ssid2g.value, key: f.key.value }); };
+
+const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+function suggest() {
+	const f = $('#lan form'), all = [`10.${rnd(1, 254)}.${rnd(1, 254)}.1`, `10.${rnd(1, 254)}.${rnd(1, 254)}.1`, `172.${rnd(18, 31)}.${rnd(1, 254)}.1`, `192.168.${rnd(20, 250)}.1`];
+	$('#ranges').replaceChildren(...all.map(ip => el('button', { type: 'button', textContent: ip.replace(/1$/, 'x'), onclick: () => { f.ip.value = ip; } })));
+	f.ip.value = all[0];
+}
+$('#more').onclick = suggest;
+$('#lanedit').onclick = () => { const f = $('#lan form'); f.hidden = !f.hidden; if (!f.hidden) suggest(); };
+$('#clash button').onclick = () => { $('#lan form').hidden = false; suggest(); $('#lan').scrollIntoView(); };
+$('#lan form').onsubmit = async ev => {
+	ev.preventDefault(); const ip = ev.target.ip.value.trim();
+	if (await save(ev.target, 'lan', { ip })) {
+		clearTimeout(timer); clearTimeout(refreshDevices.t);
+		say($('#lannew'), 'Moving to '); $('#lannew').append(el('a', { href: 'http://' + ip + '/', textContent: ip }), '. Wait until your device is back on the Wi-Fi, then open that link and log in again.');
+		$('#hero').className = ''; $('#hero h1').textContent = 'Moving…'; $('#via').textContent = 'New address: ' + ip; $('.speed').hidden = true;
+	}
+};
+
+async function showImages() {
+	const i = await travel('images');
+	$('#imgcurrent').textContent = i.current || 'none'; $('#imgbackup').textContent = i.backup || 'none';
+	$('#imgwarn').hidden = i.running !== 'good'; $('#imgkeep').disabled = i.running !== 'current' || i.current === i.backup;
+}
+function imgSay(message, kind) { const e = $('#imgstate'); say(e, message); e.className = kind || 'soft'; }
+$('#imgshow').onclick = async ev => { const box = $('#images > div:last-child'); box.hidden = !box.hidden; ev.target.textContent = box.hidden ? 'Show' : 'Hide'; if (!box.hidden) try { await showImages(); } catch (e) { imgSay('The router did not answer. Try again.', 'bad'); } };
+$('#imgfile').onclick = () => $('#images input').click();
+$('#images input').onchange = async ev => {
+	const file = ev.target.files[0]; ev.target.value = ''; if (!file) return;
+	if (file.size > 40e6) return imgSay('This is not an image for this router.', 'bad');
+	if (!confirm('Install ' + file.name + '? The router restarts and is offline for about a minute.')) return;
+	const data = new FormData(); data.append('sessionid', token); data.append('filename', '/tmp/ux-upload.itb'); data.append('filedata', file);
+	$('#imgfile').disabled = true; imgSay('Uploading… keep this page open.');
+	try {
+		const up = await fetch('/cgi-bin/cgi-upload', { method: 'POST', body: data }); if (!up.ok) throw new Error('upload');
+		const r = await travel('image_install');
+		if (r.error) imgSay(r.error + '.', 'bad'); else { imgSay('Installing ' + r.version + '. The router restarts now: log in again in about a minute, then check here which image is running.', 'good'); }
+	} catch (e) { imgSay('The upload failed. Nothing was changed.', 'bad'); }
+	$('#imgfile').disabled = false;
+};
+$('#imgkeep').onclick = async ev => {
+	ev.target.disabled = true; imgSay('Copying… do not unplug the router.');
+	try { const r = await travel('image_backup'); imgSay(r.error ? r.error + '.' : 'Done.', r.error ? 'bad' : 'good'); await showImages(); } catch (e) { imgSay('The router did not answer. Check the versions again.', 'bad'); }
+};
+
+async function refreshDevices() {
+	if (!$('#app').hidden) {
+		if (!busy && !document.hidden) try {
+			const d = (await travel('devices')).devices;
+			$('#devices h2').textContent = d.length ? `Devices (${d.length})` : 'Devices';
+			$('#devices ul').replaceChildren(...(d.length ? d.map(x => el('li', { className: 'dev' }, el('span', { textContent: x.name || x.ip || x.mac }), el('span', { className: 'soft', textContent: x.link }))) : [el('li', { className: 'soft', textContent: 'Nobody is connected.' })]));
+		} catch (e) {}
+		clearTimeout(refreshDevices.t); refreshDevices.t = setTimeout(refreshDevices, 10000);
+	}
+}
+token === none ? showLogin() : start();
+</script>
+</body>
+</html>
