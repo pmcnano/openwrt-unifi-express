@@ -18,6 +18,8 @@ docker run --rm --network none -v "$PWD:/w" -v "$KEY:/key.pub:ro" -w /w ux-tools
   cp -a build/board/. overlay/. /tmp/o/
   find /tmp/o -type d -exec chmod 755 {} +
   install -m 755 build/ux-screen /tmp/o/usr/sbin/ux-screen
+  install -D -m 644 dl/spidev/spidev.ko /tmp/o/lib/modules/6.18.68/spidev.ko
+  echo spidev > /tmp/o/etc/modules.d/spi-dev
   install -d -m 700 /tmp/o/etc/dropbear
   install -m 600 /key.pub /tmp/o/etc/dropbear/authorized_keys
   install -m 600 build/wifi /tmp/o/etc/ux-wifi

@@ -13,7 +13,7 @@ wait_for() { local end=$((SECONDS + $2)); while [ $SECONDS -lt $end ]; do "$1" t
 want="$(shasum -a 256 build/openwrt.itb | cut -d' ' -f1)"
 via=stock; old=
 if owrt true 2>/dev/null; then
-  if owrt '[ -s /etc/fw_env.config ] && case "$(fw_printenv -n bootcmd_real)" in "run emmcdualfit"|"run ow_try1") ;; *) false ;; esac' 2>/dev/null; then
+  if owrt '[ -s /etc/fw_env.config ] && case "$(fw_printenv -n bootcmd_real)" in "run emmcdualfit"|"run ow_try1"|"run ow_try3") ;; *) false ;; esac' 2>/dev/null; then
     via=owrt; old="$(owrt 'cat /proc/sys/kernel/random/boot_id')"
   else
     say "this OpenWrt image cannot set boot settings, going through stock"

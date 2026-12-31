@@ -32,7 +32,7 @@ w=json.load(open('/r/tmp/board.json'))['wlan']['defaults']; n,k,c=open('/b/wifi'
 assert w['country']==c and all(w['ssids'][b]=={'ssid':n,'encryption':'psk2+ccmp','key':k} for b in ('2g','5g')), 'wlan defaults differ'
 print('ok   Wi-Fi defaults')
 PY
-for f in lib/preinit/75_ux_settings etc/rc.button/reset usr/sbin/ux-boot usr/sbin/ux-screen-info etc/init.d/ux-screen usr/sbin/ux-sta-guard etc/init.d/ux-sta-guard etc/uci-defaults/98-ux-travel etc/uci-defaults/97-ux-lan etc/uci-defaults/96-ux-vpn-profiles usr/sbin/ux-clock etc/hotplug.d/iface/30-ux-clock; do chroot . /bin/busybox ash -n /$f && echo "ok   parses $f"; done
+for f in etc/hotplug.d/iface/40-ux-vpn-nss lib/preinit/75_ux_settings etc/rc.button/reset usr/sbin/ux-boot usr/sbin/ux-screen-info etc/init.d/ux-screen usr/sbin/ux-sta-guard etc/init.d/ux-sta-guard etc/uci-defaults/98-ux-travel etc/uci-defaults/97-ux-lan etc/uci-defaults/96-ux-vpn-profiles usr/sbin/ux-clock etc/hotplug.d/iface/30-ux-clock; do chroot . /bin/busybox ash -n /$f && echo "ok   parses $f"; done
 mkdir -p fake/mmcblk0p5; echo PARTNAME=persistent > fake/mmcblk0p5/uevent
 [ "$(chroot . /bin/busybox env UX_SYSFS=/fake ash -c 'boot_hook_add() { :; }; . /lib/preinit/75_ux_settings; ux_persistent_partition')" = /dev/mmcblk0p5 ] && echo "ok   finds the persistent partition"
 mkdir -p overlay/upper; echo mine > overlay/upper/f; mkdir -p overlay/nss/upper overlay/nss/upper.old overlay/nss/work; echo new > overlay/nss/upper/f; echo older > overlay/nss/upper.old/f; touch overlay/nss/reset overlay/other
