@@ -2,7 +2,7 @@
 # Short press: reboot. Held 5 s or more: set the saved settings aside and reboot with defaults.
 [ "$ACTION" = released ] || exit 0
 if [ "$SEEN" -ge 5 ]; then
-	grep -q ' /overlay ' /proc/mounts && touch /overlay/reset
+	grep -q ' /overlay ' /proc/mounts && touch /overlay/nss/reset
 	sync; reboot
 elif [ "$SEEN" -lt 1 ]; then
 	sync; reboot

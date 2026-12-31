@@ -42,6 +42,7 @@ else
 	until healthy || [ $tries -ge 30 ]; do tries=$((tries + 1)); sleep 8; done
 	[ $tries -ge 30 ] || /usr/sbin/ux-boot healthy
 	save_log
+	[ $tries -ge 30 ] || exit 0	# the early stage still reboots unless someone logs in
 fi
 [ -e /tmp/stay ] && exit 0
 sync

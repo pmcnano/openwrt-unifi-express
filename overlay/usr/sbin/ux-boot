@@ -96,9 +96,9 @@ default)
 	esac
 	;;
 healthy)
-	if [ "$(fw_printenv -n ow_default 2>/dev/null)" = 1 ]; then next 'run ow_try1'; else next "$STOCK"; fi
+	# test image: whatever happens next, boot the known-good one. Only a login (deploy.sh) keeps this one up
+	next 'run ow_try3'
 	[ -e /tmp/ux-booted ] || sha256sum < $IMG > /tmp/ux-booted
-	touch /tmp/stay
 	;;
 status)
 	echo "running: $(sed -n 's/.*ow_slot=\([a-z]*\).*/\1/p' /proc/cmdline | grep . || echo one-time)"

@@ -7,13 +7,12 @@ cd "$(dirname "$0")"
 . ./config.env
 [ "$WIFI_PASSWORD" != change-me-please ] && [ ${#WIFI_PASSWORD} -ge 8 ] || { echo "set a WIFI_PASSWORD of 8 or more characters in config.env"; exit 1; }
 KEY="$SSH_KEY"; [ -f "$KEY" ] || { echo "no SSH public key at $KEY"; exit 1; }
-SRC=dl/image.itb
 mkdir -p build
 (umask 077; printf '%s\n' "$SSID" "$WIFI_PASSWORD" "$COUNTRY" > build/wifi)
 python3 build_dtb.py >/dev/null
 rm -rf build/board && python3 board2.py ref/stock-fw build/board
 docker run --rm --network none -v "$PWD:/w" -v "$KEY:/key.pub:ro" -w /w ux-tools bash -euo pipefail -c "
-  dumpimage -T flat_dt -p 0 -o build/kernel.gz $SRC >/dev/null 2>&1
+  gzip -9nc build/nss-Image > build/kernel.gz
   mkdir /tmp/o
   tar -xf build/luci.tar -C /tmp/o
   cp -a build/board/. overlay/. /tmp/o/

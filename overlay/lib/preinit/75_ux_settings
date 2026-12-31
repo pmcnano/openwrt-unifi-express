@@ -23,19 +23,31 @@ ux_mount_overlay() {
 }
 
 ux_apply_reset() {
-	[ -e /overlay/reset ] || return 0
-	rm -rf /overlay/upper.old
-	[ ! -d /overlay/upper ] || mv /overlay/upper /overlay/upper.old
-	rm -rf /overlay/work
-	rm -f /overlay/reset
+	[ -e /overlay/nss/reset ] || return 0
+	rm -rf /overlay/nss/upper.old
+	[ ! -d /overlay/nss/upper ] || mv /overlay/nss/upper /overlay/nss/upper.old
+	rm -rf /overlay/nss/work
+	rm -f /overlay/nss/reset
 	sync
+}
+
+# This build has its own settings; the first time, bring the Wi-Fi, VPNs and password of the normal one
+ux_seed() {
+	local f
+	[ ! -d /overlay/nss/upper ] || return 0
+	for f in shadow config/wireless config/ux-travel; do
+		[ -f "/overlay/upper/etc/$f" ] || continue
+		mkdir -p /overlay/nss/upper/etc/config
+		cp -p "/overlay/upper/etc/$f" "/overlay/nss/upper/etc/$f"
+	done
 }
 
 ux_settings() {
 	ux_mount_overlay || { echo "ux-settings: no storage, using defaults" > /dev/kmsg; return 0; }
 	ux_apply_reset
-	mkdir -p /overlay/upper /overlay/work
-	if fopivot /overlay/upper /overlay/work /rom 1; then
+	ux_seed
+	mkdir -p /overlay/nss/upper /overlay/nss/work
+	if fopivot /overlay/nss/upper /overlay/nss/work /rom 1; then
 		echo "ux-settings: saved settings in use" > /dev/kmsg
 	else
 		echo "ux-settings: overlay failed, using defaults" > /dev/kmsg

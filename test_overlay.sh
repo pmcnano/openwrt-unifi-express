@@ -18,7 +18,13 @@ for f in lib/preinit/05_ux_first_boot usr/sbin/ux-first-boot etc/init.d/ux-first
 [ -x etc/rc.d/S11ux-first-boot ] && echo "ok   service enabled"
 for c in IPQ5018 QCN6122; do n=$(strings -n 12 lib/firmware/ath11k/$c/hw1.0/board-2.bin | grep -c 'Ubiquiti-UniFi-Express'); [ "$n" = 2 ] && echo "ok   $c board file"; done
 sh -n etc/hotplug.d/firmware/10-unifi-express-caldata && echo "ok   parses caldata script"
-grep -q '^ath11k_ahb' etc/modules.d/ath11k-ahb && echo "ok   Wi-Fi driver loads at boot"
+[ -x etc/rc.d/S19nss ] && [ ! -e etc/modules.d/ath11k-ahb ] && echo "ok   accelerator service loads the Wi-Fi driver"
+cp -a etc/config tmp/config.sav; for f in 94-ux-nss 99-nss-topology; do chroot . /bin/busybox ash /etc/uci-defaults/$f; done
+[ "$(chroot . /sbin/uci -q get nss.general.trunk) $(chroot . /sbin/uci -q get nss.general.fw_mask) $(chroot . /sbin/uci -q get nss.general.fabric)" = "lan 0x3 none" ] && echo "ok   accelerator settings"
+rm -rf etc/config; mv tmp/config.sav etc/config
+mkdir -p overlay/upper/etc/config; echo w > overlay/upper/etc/config/wireless; echo s > overlay/upper/etc/shadow
+chroot . /bin/busybox ash -c 'boot_hook_add() { :; }; . /lib/preinit/75_ux_settings; ux_seed'
+[ "$(cat overlay/nss/upper/etc/config/wireless overlay/nss/upper/etc/shadow | tr -d '\n')" = ws ] && echo "ok   settings copied, originals kept"; rm -rf overlay
 [ "$(tail -c 131072 lib/firmware/ath11k/QCN6122/hw1.0/board-2.bin | od -An -tx1 -j 1116 -N 1 | tr -d ' ')" = 00 ] && echo "ok   5 GHz tuning file is patched"
 python3 - <<'PY'
 import json
@@ -29,9 +35,9 @@ PY
 for f in lib/preinit/75_ux_settings etc/rc.button/reset usr/sbin/ux-boot usr/sbin/ux-screen-info etc/init.d/ux-screen usr/sbin/ux-sta-guard etc/init.d/ux-sta-guard etc/uci-defaults/98-ux-travel etc/uci-defaults/97-ux-lan etc/uci-defaults/96-ux-vpn-profiles usr/sbin/ux-clock etc/hotplug.d/iface/30-ux-clock; do chroot . /bin/busybox ash -n /$f && echo "ok   parses $f"; done
 mkdir -p fake/mmcblk0p5; echo PARTNAME=persistent > fake/mmcblk0p5/uevent
 [ "$(chroot . /bin/busybox env UX_SYSFS=/fake ash -c 'boot_hook_add() { :; }; . /lib/preinit/75_ux_settings; ux_persistent_partition')" = /dev/mmcblk0p5 ] && echo "ok   finds the persistent partition"
-mkdir -p overlay/upper overlay/upper.old overlay/work; echo new > overlay/upper/f; echo older > overlay/upper.old/f; touch overlay/reset overlay/other
+mkdir -p overlay/upper; echo mine > overlay/upper/f; mkdir -p overlay/nss/upper overlay/nss/upper.old overlay/nss/work; echo new > overlay/nss/upper/f; echo older > overlay/nss/upper.old/f; touch overlay/nss/reset overlay/other
 chroot . /bin/busybox ash -c 'boot_hook_add() { :; }; . /lib/preinit/75_ux_settings; ux_apply_reset'
-[ "$(cat overlay/upper.old/f)" = new ] && [ ! -e overlay/upper ] && [ ! -e overlay/reset ] && [ -e overlay/other ] && echo "ok   reset keeps one old copy"
+[ "$(cat overlay/nss/upper.old/f) $(cat overlay/upper/f)" = "new mine" ] && [ ! -e overlay/nss/upper ] && [ ! -e overlay/nss/reset ] && [ -e overlay/other ] && echo "ok   reset keeps one old copy"
 chroot . /usr/bin/ucode -c -o /tmp/y.uc /usr/sbin/ux-travel-probe && echo "ok   travel probe compiles"
 cp /b/openwrt.itb tmp/i; head -c 9000000 tmp/i > tmp/short; chroot . /usr/sbin/ux-boot check /tmp/i | grep -q '^version=20' && chroot . /usr/sbin/ux-boot check /tmp/short | grep -q '^error=' && echo "ok   image check accepts ours, refuses a cut one"; rm tmp/i tmp/short
 sed 's/^return {/let api = {/' usr/share/rpcd/ucode/ux-travel.uc > tmp/t.uc; cat /w/test/vpn.uc >> tmp/t.uc

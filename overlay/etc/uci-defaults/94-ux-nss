@@ -1,0 +1,16 @@
+# Two plain ports, no switch, like the Linksys MX6200 (package/nss/nss-tools/files/nss-dwmac.defaults)
+[ -n "$(uci -q get nss.general.topology)" ] && exit 0
+touch /etc/config/nss
+uci -q batch <<-'UCI'
+	set nss.general=nss
+	set nss.general.enabled=1
+	set nss.general.wifi_offload=1
+	set nss.general.topology=vlan-trunk
+	set nss.general.fabric=none
+	set nss.general.trunk=lan
+	set nss.general.trunk_if=0
+	set nss.general.extra_ports=1:wan
+	set nss.general.fw_mask=0x3
+	commit nss
+UCI
+exit 0

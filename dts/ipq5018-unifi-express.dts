@@ -3,6 +3,7 @@
 
 #include "ipq5018.dtsi"
 #include "ipq5018-ess.dtsi"
+#include "ipq5018-nss.dtsi"
 #include "ipq5018-qcn6122.dtsi"
 
 #include <dt-bindings/gpio/gpio.h>
@@ -34,6 +35,18 @@
 			gpios = <&tlmm 25 GPIO_ACTIVE_LOW>;
 			linux,code = <KEY_RESTART>;
 			debounce-interval = <60>;
+		};
+	};
+
+	reserved-memory {
+		q6_region_qcn6122_1: q6-region-qcn6122-1@4d200000 {
+			reg = <0x0 0x4d200000 0x0 0xd00000>;
+			no-map;
+		};
+
+		m3_dump_qcn6122_1: m3-dump-qcn6122-1@4df00000 {
+			reg = <0x0 0x4df00000 0x0 0x100000>;
+			no-map;
 		};
 	};
 
@@ -308,7 +321,7 @@
 };
 
 &q6v5_wcss {
-	/* PCIE0, length, UPD ID, reset GPIO, reserved: the QCN6122 is on UPD 2, not the default 3 */
+	/* PCIE0, length, UPD ID, reset GPIO, reserved */
 	boot-args = <0x1 4 2 15 0 0>;
 };
 
@@ -316,20 +329,19 @@
 &wifi {
 	status = "okay";
 
-	qcom,rproc = <&q6_wcss_pd1>;
+	qcom,rproc = <&q6v5_wcss>;
 	qcom,calibration-variant = "Ubiquiti-UniFi-Express";
-	qcom,ath11k-fw-memory-mode = <1>;
-	qcom,bdf-addr = <0x4c400000>;
+	qcom,ath11k-fw-memory-mode = <2>;
 };
 
 /* 5 GHz */
 &wifi1 {
 	status = "okay";
 
-	qcom,rproc = <&q6_wcss_pd2>;
-	qcom,userpd-subsys-name = "q6v5_wcss_userpd2";
+	qcom,rproc = <&q6v5_wcss>;
 	qcom,calibration-variant = "Ubiquiti-UniFi-Express";
-	qcom,ath11k-fw-memory-mode = <1>;
-	qcom,bdf-addr = <0x4d100000>;
-	qcom,m3-dump-addr = <0x4df00000>;
+	qcom,ath11k-fw-memory-mode = <2>;
+
+	memory-region = <&q6_region_qcn6122_1>, <&q6_region_ipq5018>, <&m3_dump_qcn6122_1>;
+	memory-region-names = "q6-region", "m3-region", "m3-dump";
 };
