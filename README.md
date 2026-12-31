@@ -14,12 +14,21 @@ case or connect a serial cable, and stock firmware stays installed as a fallback
 | Not used | Qualcomm's network accelerator, the LED controller in stock's device tree |
 | Not tested | Other hardware revisions, real hotel login pages, U-Boot's network recovery, clearing settings with the reset button |
 
+<p align="center"><img src="docs/screen.png" width="492" alt="The router's screen: a QR code to join the Wi-Fi, connection speed, VPN status, and temperature"></p>
+
 ## What you get
 
 - **A travel page** for your phone: join a hotel's Wi-Fi, open its login page, switch between saved WireGuard
   VPNs, change your network's name and address, and update the router. LuCI is there for everything else.
 - **The screen** shows a QR code to join your Wi-Fi, the connection and its speed, the VPN, and the temperature.
 - **Three chances to boot:** the current image twice, then a backup image, then stock.
+
+<p align="center">
+  <img src="docs/page-phone.png" height="420" alt="The travel page on a phone, in dark mode">
+  <img src="docs/page-desktop.png" height="420" alt="The travel page on a computer, in light mode">
+</p>
+
+Pictures are rendered by the project's own code, with made-up networks.
 
 ## Install
 
