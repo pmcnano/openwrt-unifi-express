@@ -1,0 +1,109 @@
+#!/bin/sh
+# Which image U-Boot starts. Each try saves the next step before loading:
+#   current image -> current image -> known-good image (kernel partition) -> stock
+# ux-boot install FILE [SHA256] | check FILE | images | backup | try | default on|off | healthy | status
+IMG=/overlay/openwrt.itb
+STOCK='run emmcdualfit'
+
+setup() {
+	# only bootcmd_real may be changed before saveenv: the rest must stay in memory
+	fw_setenv -s - <<-'ENV'
+	ow_boot fdt addr ${fdtcontroladdr}; fdt rm /signature; setenv initrd_high 0x4a000000; setenv bootargs console=ttyMSM0,115200 panic=3 ow_slot=${ow_slot}; bootm 0x50000000#openwrt
+	ow_cur setenv ow_slot current; ext4load mmc 0:5 0x50000000 /openwrt/openwrt.itb; run ow_boot
+	ow_good setenv ow_slot good; ext4load mmc 0:1 0x50000000 openwrt.itb; run ow_boot
+	ow_try1 setenv bootcmd_real run ow_try2; saveenv; run ow_cur; reset
+	ow_try2 setenv bootcmd_real run ow_try3; saveenv; run ow_cur; reset
+	ow_try3 setenv bootcmd_real run emmcdualfit; saveenv; run ow_good; reset
+	ENV
+	[ "$(fw_printenv -n ow_try3)" = 'setenv bootcmd_real run emmcdualfit; saveenv; run ow_good; reset' ]
+}
+
+flush_journal() {
+	ucode - <<-'UC'
+	import { open, IOC_DIR_RW } from "fs";
+	let d = open("/overlay"), arg = "\0\0\0\0";
+	let frozen = d.ioctl(IOC_DIR_RW, 0x58, 119, arg);   // FIFREEZE
+	let thawed = d.ioctl(IOC_DIR_RW, 0x58, 120, arg);   // FITHAW
+	exit(frozen != null && thawed != null ? 0 : 1);
+	UC
+}
+
+next() {
+	[ "$(fw_printenv -n bootcmd_real)" = "$1" ] || fw_setenv bootcmd_real "$1"
+	[ "$(fw_printenv -n bootcmd_real)" = "$1" ]
+}
+
+ok() { [ "$(sha256sum < "$1" | cut -d' ' -f1)" = "$2" ]; }
+
+# pack.sh ends an image with 128 bytes: "UXIMAGE1 <sha256 of the rest> <version>"
+version() {
+	local magic sum name
+	[ -s "$1" ] || return 1
+	read -r magic sum name <<-END
+	$(tail -c 128 "$1" | tr -d '\0')
+	END
+	[ "$magic" = UXIMAGE1 ] && [ "$(head -c $(($(wc -c < "$1") - 128)) "$1" | sha256sum | cut -d' ' -f1)" = "$sum" ] && echo "$name"
+}
+
+label() { version "$1" || { [ -s "$1" ] && echo "present, but not verifiable"; }; }
+
+slot() { sed -n 's/.*ow_slot=\([a-z]*\).*/\1/p' /proc/cmdline; }
+
+with_backup() { # run a command with the kernel partition mounted at /tmp/k
+	local rc
+	grep -qx PARTNAME=kernel /sys/block/mmcblk0/mmcblk0p1/uevent && mkdir -p /tmp/k && mount -t ext4 -o "$1" /dev/mmcblk0p1 /tmp/k || return 1
+	shift; "$@"; rc=$?
+	umount /tmp/k; return $rc
+}
+
+replace_backup() {
+	local stock
+	stock="$(sha256sum /tmp/k/uImage /tmp/k/uImage.bkp)"
+	rm -f /tmp/k/openwrt.itb; sync	# there is only room for one
+	cp $IMG /tmp/k/openwrt.itb && sync && echo 3 > /proc/sys/vm/drop_caches
+	version /tmp/k/openwrt.itb >/dev/null && [ "$stock" = "$(sha256sum /tmp/k/uImage /tmp/k/uImage.bkp)" ]
+}
+
+case "$1" in
+check)
+	v="$(version "$2")" && echo "version=$v" || echo "error=This is not a complete image for this router"
+	;;
+images)
+	echo "running=$(slot)"
+	echo "current=$(version $IMG)"
+	echo "backup=$(with_backup ro,noload label /tmp/k/openwrt.itb)"
+	;;
+backup)
+	[ "$(slot)" = current ] && version $IMG >/dev/null || { echo "error=Only an image that is running well can become the backup"; exit 0; }
+	[ "$(fw_printenv -n bootcmd_real)" = 'run ow_try1' ] || { echo "error=Wait a minute after a restart, then try again"; exit 0; }
+	[ "$(sha256sum < $IMG)" = "$(cat /tmp/ux-booted 2>/dev/null)" ] || { echo "error=Restart into this image first"; exit 0; }
+	with_backup rw replace_backup && echo "backup=$(with_backup ro,noload version /tmp/k/openwrt.itb)" || echo "error=The backup could not be written"
+	;;
+install)
+	set -- "$1" "$2" "${3:-$(version "$2" >/dev/null && sha256sum < "$2" | cut -d' ' -f1)}"
+	grep -q '^/dev/mmcblk0p5 /overlay ' /proc/mounts && ok "$2" "$3" || { echo "bad file or no storage"; exit 1; }
+	cp "$2" $IMG.new && sync && echo 3 > /proc/sys/vm/drop_caches && ok $IMG.new "$3" || { rm -f $IMG.new; echo "copy failed"; exit 1; }
+	mv $IMG.new $IMG; sync
+	# U-Boot does not replay the ext4 journal; freezing empties it
+	flush_journal || { echo "could not flush the storage journal"; exit 1; }
+	echo "image installed"
+	;;
+try) setup && next 'run ow_try1' && echo "OpenWrt armed for the next boot" ;;
+default)
+	case "$2" in
+	on) setup && fw_setenv ow_default 1 && next 'run ow_try1' ;;
+	off) fw_setenv ow_default; next "$STOCK" ;;
+	esac
+	;;
+healthy)
+	if [ "$(fw_printenv -n ow_default 2>/dev/null)" = 1 ]; then next 'run ow_try1'; else next "$STOCK"; fi
+	[ -e /tmp/ux-booted ] || sha256sum < $IMG > /tmp/ux-booted
+	touch /tmp/stay
+	;;
+status)
+	echo "running: $(sed -n 's/.*ow_slot=\([a-z]*\).*/\1/p' /proc/cmdline | grep . || echo one-time)"
+	echo "next boot: $(fw_printenv -n bootcmd_real)"
+	echo "default: $([ "$(fw_printenv -n ow_default 2>/dev/null)" = 1 ] && echo OpenWrt || echo stock)"
+	;;
+*) sed -n '2,4p' "$0"; exit 1 ;;
+esac

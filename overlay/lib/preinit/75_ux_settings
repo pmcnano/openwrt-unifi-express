@@ -1,0 +1,46 @@
+#!/bin/sh
+# Keep settings across boots: layer /openwrt on stock's "persistent" partition over the RAM image.
+# Any failure leaves the plain RAM image running, with defaults.
+
+ux_persistent_partition() {
+	local part
+	for part in "${UX_SYSFS:-/sys/block/mmcblk0}"/mmcblk0p*; do
+		grep -qx 'PARTNAME=persistent' "$part/uevent" 2>/dev/null && echo "/dev/${part##*/}" && return
+	done
+}
+
+# /overlay must only ever show our folder: OpenWrt's reset tools delete what is mounted there
+ux_mount_overlay() {
+	local dev all=/tmp/persistent
+	dev="$(ux_persistent_partition)"
+	[ -b "$dev" ] || return 1
+	mkdir -p "$all"
+	mount -t ext4 -o noatime "$dev" "$all" || return 1
+	mkdir -p "$all/openwrt" && mount -o bind "$all/openwrt" /overlay
+	set -- $?
+	umount "$all"
+	return $1
+}
+
+ux_apply_reset() {
+	[ -e /overlay/reset ] || return 0
+	rm -rf /overlay/upper.old
+	[ ! -d /overlay/upper ] || mv /overlay/upper /overlay/upper.old
+	rm -rf /overlay/work
+	rm -f /overlay/reset
+	sync
+}
+
+ux_settings() {
+	ux_mount_overlay || { echo "ux-settings: no storage, using defaults" > /dev/kmsg; return 0; }
+	ux_apply_reset
+	mkdir -p /overlay/upper /overlay/work
+	if fopivot /overlay/upper /overlay/work /rom 1; then
+		echo "ux-settings: saved settings in use" > /dev/kmsg
+	else
+		echo "ux-settings: overlay failed, using defaults" > /dev/kmsg
+		umount /overlay
+	fi
+}
+
+boot_hook_add initramfs ux_settings
