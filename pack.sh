@@ -8,6 +8,7 @@ cd "$(dirname "$0")"
 [ "$WIFI_PASSWORD" != change-me-please ] && [ ${#WIFI_PASSWORD} -ge 8 ] || { echo "set a WIFI_PASSWORD of 8 or more characters in config.env"; exit 1; }
 KEY="$SSH_KEY"; [ -f "$KEY" ] || { echo "no SSH public key at $KEY"; exit 1; }
 mkdir -p build
+KERNEL="$(jq -r .linux_kernel.version dl/profiles.json)"
 (umask 077; printf '%s\n' "$SSID" "$WIFI_PASSWORD" "$COUNTRY" > build/wifi)
 python3 build_dtb.py >/dev/null
 rm -rf build/board && python3 board2.py ref/stock-fw build/board
@@ -21,8 +22,10 @@ docker run --rm --network none -v "$PWD:/w" -v "$KEY:/key.pub:ro" -w /w ux-tools
   mkdir /tmp/root; (cd /tmp/root && cpio -idm --quiet usr/sbin/nss-dwmac-up < /w/build/initramfs.cpio)
   patch -s -d /tmp/root -p1 < patches/nss-dwmac-up.patch
   install -m 755 /tmp/root/usr/sbin/nss-dwmac-up /tmp/o/usr/sbin/nss-dwmac-up
-  install -D -m 644 dl/spidev/spidev.ko /tmp/o/lib/modules/6.18.68/spidev.ko
-  echo spidev > /tmp/o/etc/modules.d/spi-dev
+  if [ -s dl/spidev/spidev.ko ]; then
+    install -D -m 644 dl/spidev/spidev.ko /tmp/o/lib/modules/$KERNEL/spidev.ko
+    echo spidev > /tmp/o/etc/modules.d/spi-dev
+  fi
   install -d -m 700 /tmp/o/etc/dropbear
   install -m 600 /key.pub /tmp/o/etc/dropbear/authorized_keys
   install -m 600 build/wifi /tmp/o/etc/ux-wifi

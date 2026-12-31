@@ -1,5 +1,5 @@
 #!/bin/bash
-# Install LuCI, WireGuard and the screen's SPI driver into OpenWrt's own root filesystem inside a container (arm64 host only) and save
+# Install LuCI and WireGuard into OpenWrt's own root filesystem inside a container (arm64 host only) and save
 # just the added files to build/luci.tar. Needs build/initramfs.cpio.
 cd "$(dirname "$0")"
 docker run --rm -i -v "$PWD/build:/b" ux-tools bash <<'IN'

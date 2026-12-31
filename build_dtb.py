@@ -2,7 +2,7 @@
 import glob, json, os, re, shutil, subprocess, urllib.request
 R = os.path.dirname(os.path.abspath(__file__))
 KERNEL = json.load(open(f'{R}/dl/profiles.json'))['linux_kernel']['version']
-T, C, O = f'{R}/build/tree', f'{R}/build/cache-{KERNEL}', f'{R}/src/target/linux/qualcommax'
+T, C, O = f'{R}/build/tree-{os.getpid()}', f'{R}/build/cache-{KERNEL}', f'{R}/src/target/linux/qualcommax'
 RAW = f'https://raw.githubusercontent.com/gregkh/linux/v{KERNEL}/'
 D = 'arch/arm64/boot/dts/qcom/'
 
@@ -16,7 +16,7 @@ def fetch(path, src=None):
     shutil.copy(c, f'{T}/{path}')
 
 def docker(cmd):
-    r = subprocess.run(['docker', 'run', '--rm', '--network', 'none', '-v', f'{R}:/w', '-w', '/w/build/tree',
+    r = subprocess.run(['docker', 'run', '--rm', '--network', 'none', '-v', f'{R}:/w', '-w', f'/w/build/tree-{os.getpid()}',
                         'ux-tools', 'sh', '-c', cmd], text=True, capture_output=True)
     print((r.stdout + r.stderr).strip()[-5000:])
     return r.returncode
@@ -56,4 +56,5 @@ while queue:
         queue.append(f'{T}/{f}')
 rc = docker(f'cpp -nostdinc -undef -D__DTS__ -x assembler-with-cpp -I include -I {D} {D}ipq5018-unifi-express.dts'
             ' -o /w/build/ux.pp && dtc -I dts -O dtb -o /w/build/ux.dtb /w/build/ux.pp && ls -l /w/build/ux.dtb')
+shutil.rmtree(T, ignore_errors=True)
 raise SystemExit(rc)
