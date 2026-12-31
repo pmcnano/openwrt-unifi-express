@@ -1,0 +1,8 @@
+/src/
+/dl/
+/build/
+/ref/
+/backup/
+/tmp/
+/config.env
+__pycache__/
